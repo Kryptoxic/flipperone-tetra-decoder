@@ -1,0 +1,100 @@
+// The window of the app: the framework's list, detail and picture layouts, and a line above the list.
+//
+// Derived from flipctl (MIT, Copyright (c) 2026 Flipper FZCO), crates/flipctl-app/ui/pages.slint and
+// shell.slint at 82f988e. See NOTICE.md.
+import { FlipperTheme } from "@theme";
+import { AppKeys, PanelStatus } from "@app/shell.slint";
+import { DetailBody, DetailRow } from "@flipctl/detail.slint";
+import { MenuBody, ListItem } from "@flipctl/list.slint";
+import { CanvasBody } from "@flipctl/canvas.slint";
+
+export { AppKeys, PanelStatus, DetailRow, ListItem }
+
+// The framework's Shell does not say when the window loses the keys, which is how an app learns that it is
+// in the background. So this is a Shell of our own.
+export component AppWindow inherits Window {
+    title: "TETRA Decoder";
+    width: FlipperTheme.panel_w;
+    height: FlipperTheme.panel_h;
+    background: FlipperTheme.white;
+    default-font-family: "HaxrCorp 4090";
+    default-font-size: 16px;
+
+    // 0 detail rows, 1 a list, 2 a picture.
+    in property <int> mode;
+    in property <[string]> buttons;
+
+    // A list, and what stands above it.
+    in property <string> above;
+    in property <[ListItem]> items;
+    in property <int> selected;
+    in property <int> scroll;
+
+    // Detail rows.
+    in property <[DetailRow]> rows;
+    in property <int> offset;
+    out property <int> visible_rows: detail.visible_rows;
+
+    // A picture of the whole panel.
+    in property <image> picture;
+
+    // There is something new to show. Called from Rust only.
+    callback refresh();
+    // The keys come to this window, or do not any more.
+    callback front(bool);
+
+    forward-focus: scope;
+    init => { scope.focus(); }
+
+    scope := FocusScope {
+        width: 100%;
+        height: 100%;
+        changed has-focus => { root.front(self.has-focus); }
+        key-pressed(event) => {
+            AppKeys.key(event.text, true);
+            EventResult.accept
+        }
+        key-released(event) => {
+            AppKeys.key(event.text, false);
+            EventResult.accept
+        }
+
+        detail := DetailBody {
+            visible: root.mode == 0;
+            rows: root.rows;
+            offset: root.offset;
+            buttons: root.buttons;
+            pressed_slot: AppKeys.pressed_slot;
+            arrow_pressed: AppKeys.arrow_pressed;
+        }
+
+        if root.mode == 1: MenuBody {
+            // Only makes room. The framework's own colour for it is hard to read.
+            breadcrumb: " ";
+            items: root.items;
+            // One more than there are, so that the last one can move up to where it is seen whole.
+            total: root.items.length + 1;
+            selected: root.selected;
+            scroll: root.scroll;
+            real_frame: true;
+            buttons: root.buttons;
+            pressed_slot: AppKeys.pressed_slot;
+            arrow_pressed: AppKeys.arrow_pressed;
+        }
+
+        if root.mode == 1: Text {
+            x: FlipperTheme.breadcrumb_x;
+            y: FlipperTheme.breadcrumb_y;
+            text: root.above;
+            font-size: 16px;
+            color: FlipperTheme.scan_text;
+        }
+
+        if root.mode == 2: CanvasBody {
+            bitmap: root.picture;
+            status_bar: true;
+            buttons: root.buttons;
+            pressed_slot: AppKeys.pressed_slot;
+        }
+    }
+}

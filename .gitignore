@@ -1,0 +1,13 @@
+target/
+/runtime/
+
+# Recordings of real networks never enter the repository.
+captures/
+*.cu8
+*.cs8
+*.cs16
+*.cf32
+*.iq
+*.wav
+# Synthetic test vectors do.
+!tests/fixtures/**

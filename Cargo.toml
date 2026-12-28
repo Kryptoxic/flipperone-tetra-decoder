@@ -1,0 +1,126 @@
+# Stops cargo looking for a parent workspace when the bundler has copied us into its tree.
+[workspace]
+
+[package]
+# The bundler takes the crate's name for the name of the binary it packs, so the package is
+# called what the panel app is called. The library is `tetra`.
+name = "tetra-app"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "Receive-only TETRA decoder for the Flipper One"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/Kryptoxic/flipperone-tetra-decoder"
+publish = false
+build = "src/build.rs"
+autobins = false
+
+[lib]
+name = "tetra"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tetra-app"
+path = "src/main.rs"
+required-features = ["ui"]
+
+[[bin]]
+name = "tetra-cli"
+path = "src/bin/tetra-cli.rs"
+
+[[test]]
+name = "ui"
+path = "tests/ui.rs"
+required-features = ["render"]
+
+# An example and not a program of the package, so that it can use the dev-dependencies and the
+# transmitter in tests/support, and never gets into the bundle.
+[[example]]
+name = "iqgen"
+path = "tools/iqgen/main.rs"
+
+[features]
+# The bundler builds with the default features.
+default = ["ui", "voice", "sdrplay"]
+# The speech decoder. Can be left out, see docs/PLAN.md section 7.
+voice = []
+# Loads SDRplay's closed library at run time, see docs/PLAN.md section 5.3.
+sdrplay = []
+# The panel app. Without it only tetra-cli is built.
+ui = ["dep:flipctl-app", "dep:slint", "dep:rand_chacha"]
+# Draws the panel without a device, for tests/ui.rs.
+render = ["ui", "flipctl-app/render"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+# Flipper's framework. The same revision is named again under build-dependencies.
+flipctl-app = { git = "https://github.com/flipperdevices/flipctl-slint", rev = "82f988e80571abdf8b9498f95eeed14737e08bd2", optional = true }
+# The features Flipper's own apps use: Wayland, and the software renderer flipctl draws with.
+slint = { version = "1.17", default-features = false, features = [
+    "compat-1-2", "backend-winit-wayland", "renderer-software", "std",
+], optional = true }
+
+# Local time, and the interrupt key, for tetra-cli. The standard library has neither.
+libc = "0.2"
+# Opens the receivers' own libraries while the program runs. Nothing of theirs is linked.
+libloading = "0.9"
+# Writes recordings of speech. Pure Rust.
+hound = "3"
+# The sound server, spoken to over its socket, as in Flipper's own apps.
+pulseaudio = { version = "0.3", default-features = false }
+# Complex samples, the one format every layer above the receivers works on.
+num-complex = "0.4"
+# The Fourier transform. Pure Rust.
+rustfft = "6"
+# The files beside recordings, and later the settings.
+serde = { version = "1", features = ["derive"] }
+toml = "1.2"
+# Writes exported events as JSON Lines.
+serde_json = "1"
+# Randomness that is the same on every machine and in every version, for the made-up signal of
+# `tetra-app --demo`. Programs cannot use dev-dependencies. In a release nothing calls it.
+rand_chacha = { version = "0.9", optional = true }
+# Derives the error type's messages and conversions.
+thiserror = "2"
+# What the drivers have to say for the log.
+tracing = "0.1"
+# Prints the log in tetra-cli and in the hardware tests. RUST_LOG chooses how much.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "env-filter", "fmt"] }
+
+[build-dependencies]
+flipctl-app = { git = "https://github.com/flipperdevices/flipctl-slint", rev = "82f988e80571abdf8b9498f95eeed14737e08bd2", features = ["build"], optional = true }
+
+[dev-dependencies]
+# Comparisons with a tolerance, in ported tests. New tests use tests/support.
+approx = "0.5"
+# Tests over generated input. Without the features that start processes.
+proptest = { version = "1", default-features = false, features = ["std", "bit-set"] }
+# Reads the approved panel images.
+png = "0.17"
+# As above, for the signals of the tests.
+rand_chacha = "0.9"
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Speed over size: this is signal processing. No `panic = "abort"`: one failed decoder must not
+# take the app down, see docs/PLAN.md section 3.4.
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"
+strip = true
+
+# Unoptimised signal processing makes the tests unusably slow. Line numbers are all that a panic
+# needs, and full debug information of the toolkit in every test program took 40 GB.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

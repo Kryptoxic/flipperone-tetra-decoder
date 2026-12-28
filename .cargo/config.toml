@@ -1,0 +1,4 @@
+[env]
+# Property tests that came with ported modules draw their input at random. With a fixed seed every
+# run draws the same input, so a failure can be repeated.
+PROPTEST_RNG_SEED = "20260101"

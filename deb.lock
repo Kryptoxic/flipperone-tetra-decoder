@@ -1,0 +1,14 @@
+# The Debian packages in the bundle, pinned by checksum. Columns: url, sha256, size. From trixie,
+# which the device's own system is built from.
+#
+# src/sdr opens librtlsdr, libairspy and libSoapySDR when they are needed. The HackRF is reached through
+# SoapySDR and its module. All but SoapySDR itself use libusb. What else they need, glibc, libstdc++ and
+# libudev, belongs to the device's system. NOTICE.md has the licences.
+#
+# Renew when the device's system moves to another Debian release.
+http://deb.debian.org/debian/pool/main/r/rtl-sdr/librtlsdr0_2.0.2-2+b1_arm64.deb 4edd72c4f9a250a237a1d6d56a3120638d147560fd9e3d7e78a693b010bbb7f9 30496
+http://deb.debian.org/debian/pool/main/a/airspyone-host/libairspy0_1.0.10-3+b3_arm64.deb a36b24eefa65825f2856a2df7fa61538f86cabf9466f90776bf447ab38456506 18364
+http://deb.debian.org/debian/pool/main/s/soapysdr/libsoapysdr0.8_0.8.1-5+b2_arm64.deb 6524bbe7e27389763e2ce98a34a278ff7d919bc579aaffc24017d1c0070b70a8 102892
+http://deb.debian.org/debian/pool/main/s/soapyhackrf/soapysdr0.8-module-hackrf_0.3.4-2_arm64.deb 945b9f40e509b6a7e6c330e6c4ee4884415ec6b300b72f4fa27227670061c1e7 31488
+http://deb.debian.org/debian/pool/main/h/hackrf/libhackrf0_2024.02.1-3_arm64.deb 3acc404fadbb76f82e2679f0cb8d94466c7845fd25a0312c366ddeaae89fd78f 18480
+http://deb.debian.org/debian/pool/main/libu/libusb-1.0/libusb-1.0-0_1.0.28-1_arm64.deb 1eed4dc72f3e6fe22dc8c20aba32f0c0c596a51d3e1c1e4c401937005e78ef11 56108

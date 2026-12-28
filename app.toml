@@ -1,0 +1,5 @@
+name = "TETRA Decoder"
+icon = "icon.png"
+wayland = "./target/release/tetra-app"
+folder = "SDR"
+audio = true
